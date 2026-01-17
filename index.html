@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pantry Manager</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Lucide icons as inline SVGs
+    const ChefHat = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+        <line x1="6" y1="17" x2="18" y2="17"/>
+      </svg>
+    );
+
+    const Upload = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    );
+
+    const ShoppingCart = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="9" cy="21" r="1"/>
+        <circle cx="20" cy="21" r="1"/>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+      </svg>
+    );
+
+    const Package = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/>
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+        <line x1="12" y1="22.08" x2="12" y2="12"/>
+      </svg>
+    );
+
+    const Plus = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    );
+
+    const Trash2 = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        <line x1="10" y1="11" x2="10" y2="17"/>
+        <line x1="14" y1="11" x2="14" y2="17"/>
+      </svg>
+    );
+
+    const Check = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    );
+
+    const X = ({ className }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    );
+
+    const PantryApp = () => {
+      const [pantryItems, setPantryItems] = useState([]);
+      const [newItem, setNewItem] = useState({ name: '', quantity: '', unit: '' });
+      const [currentRecipe, setCurrentRecipe] = useState(null);
+      const [recipeIngredients, setRecipeIngredients] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [view, setView] = useState('pantry');
+
+      useEffect(() => {
+        loadPantry();
+      }, []);
+
+      const loadPantry = () => {
+        try {
+          const stored = localStorage.getItem('pantry-items');
+          if (stored) {
+            setPantryItems(JSON.parse(stored));
+          }
+        } catch (error) {
+          console.log('No existing pantry data');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const savePantry = (items) => {
+        try {
+          localStorage.setItem('pantry-items', JSON.stringify(items));
+        } catch (error) {
+          console.error('Error saving pantry:', error);
+        }
+      };
+
+      const addPantryItem = () => {
+        if (newItem.name && newItem.quantity) {
+          const updated = [...pantryItems, { 
+            id: Date.now(), 
+            name: newItem.name.toLowerCase(),
+            quantity: parseFloat(newItem.quantity),
+            unit: newItem.unit || 'unit'
+          }];
+          setPantryItems(updated);
+          savePantry(updated);
+          setNewItem({ name: '', quantity: '', unit: '' });
+        }
+      };
+
+      const removePantryItem = (id) => {
+        const updated = pantryItems.filter(item => item.id !== id);
+        setPantryItems(updated);
+        savePantry(updated);
+      };
+
+      const handleFileUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setLoading(true);
+        try {
+          if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            parseRecipe(result.value, file.name);
+          } else {
+            const text = await file.text();
+            parseRecipe(text, file.name);
+          }
+        } catch (error) {
+          console.error('Error reading file:', error);
+          alert('Error reading file. Please try a text file (.txt) or Word document (.doc/.docx).');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const parseRecipe = (text, filename) => {
+        const lines = text.split('\n');
+        const ingredients = [];
+        
+        lines.forEach(line => {
+          const match = line.match(/(\d+\.?\d*)\s*(cup|cups|tablespoon|tablespoons|tsp|tbsp|teaspoon|teaspoons|oz|ounce|ounces|lb|pound|pounds|g|gram|grams|ml|kg|piece|pieces|unit|units)?\s+(.+)/i);
+          if (match) {
+            const quantity = parseFloat(match[1]);
+            const unit = match[2] || 'unit';
+            const name = match[3].trim().toLowerCase().replace(/[,\.]$/, '');
+            
+            if (name.length > 2 && !name.includes('minute') && !name.includes('hour')) {
+              ingredients.push({ name, quantity, unit: unit.toLowerCase() });
+            }
+          }
+        });
+
+        setCurrentRecipe({ name: filename, text });
+        setRecipeIngredients(ingredients);
+        setView('recipe');
+      };
+
+      const checkIngredient = (ingredient) => {
+        const pantryItem = pantryItems.find(item => 
+          item.name.includes(ingredient.name) || ingredient.name.includes(item.name)
+        );
+        
+        if (!pantryItem) return { status: 'missing', available: 0 };
+        if (pantryItem.quantity >= ingredient.quantity) return { status: 'have', available: pantryItem.quantity };
+        return { status: 'partial', available: pantryItem.quantity };
+      };
+
+      const finishCooking = () => {
+        const updated = pantryItems.map(item => {
+          const usedIngredient = recipeIngredients.find(ing => 
+            item.name.includes(ing.name) || ing.name.includes(item.name)
+          );
+          
+          if (usedIngredient) {
+            return {
+              ...item,
+              quantity: Math.max(0, item.quantity - usedIngredient.quantity)
+            };
+          }
+          return item;
+        }).filter(item => item.quantity > 0);
+
+        setPantryItems(updated);
+        savePantry(updated);
+        setCurrentRecipe(null);
+        setRecipeIngredients([]);
+        setView('pantry');
+      };
+
+      if (loading) {
+        return <div className="flex items-center justify-center h-screen">Loading...</div>;
+      }
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50">
+          <div className="max-w-4xl mx-auto p-6">
+            <div className="bg-white rounded-2xl shadow-xl p-8">
+              <div className="flex items-center gap-3 mb-8">
+                <ChefHat className="w-10 h-10 text-orange-600" />
+                <h1 className="text-4xl font-bold text-gray-800">Pantry Manager</h1>
+              </div>
+
+              <div className="flex gap-4 mb-6">
+                <button
+                  onClick={() => setView('pantry')}
+                  className={`flex-1 py-3 px-6 rounded-lg font-semibold transition ${
+                    view === 'pantry' 
+                      ? 'bg-orange-600 text-white' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <Package className="inline w-5 h-5 mr-2" />
+                  My Pantry
+                </button>
+                <button
+                  onClick={() => setView('recipe')}
+                  className={`flex-1 py-3 px-6 rounded-lg font-semibold transition ${
+                    view === 'recipe' 
+                      ? 'bg-orange-600 text-white' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <Upload className="inline w-5 h-5 mr-2" />
+                  Check Recipe
+                </button>
+              </div>
+
+              {view === 'pantry' && (
+                <div>
+                  <div className="mb-6 p-6 bg-orange-50 rounded-lg">
+                    <h2 className="text-xl font-semibold mb-4 text-gray-700">Add Pantry Item</h2>
+                    <div className="flex gap-3">
+                      <input
+                        type="text"
+                        placeholder="Item name (e.g., flour)"
+                        value={newItem.name}
+                        onChange={(e) => setNewItem({...newItem, name: e.target.value})}
+                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg"
+                      />
+                      <input
+                        type="number"
+                        step="0.1"
+                        placeholder="Quantity"
+                        value={newItem.quantity}
+                        onChange={(e) => setNewItem({...newItem, quantity: e.target.value})}
+                        className="w-28 px-4 py-2 border border-gray-300 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Unit"
+                        value={newItem.unit}
+                        onChange={(e) => setNewItem({...newItem, unit: e.target.value})}
+                        className="w-28 px-4 py-2 border border-gray-300 rounded-lg"
+                      />
+                      <button
+                        onClick={addPantryItem}
+                        className="px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition"
+                      >
+                        <Plus className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h2 className="text-xl font-semibold mb-4 text-gray-700">Current Inventory ({pantryItems.length} items)</h2>
+                    {pantryItems.length === 0 ? (
+                      <p className="text-gray-500 text-center py-8">Your pantry is empty. Add items above to get started!</p>
+                    ) : (
+                      pantryItems.map(item => (
+                        <div key={item.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+                          <div>
+                            <span className="font-medium text-gray-800 capitalize">{item.name}</span>
+                            <span className="text-gray-600 ml-3">{item.quantity} {item.unit}</span>
+                          </div>
+                          <button
+                            onClick={() => removePantryItem(item.id)}
+                            className="text-red-600 hover:text-red-800 transition"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {view === 'recipe' && (
+                <div>
+                  <div className="mb-6 p-6 bg-orange-50 rounded-lg">
+                    <h2 className="text-xl font-semibold mb-4 text-gray-700">Upload Recipe</h2>
+                    <input
+                      type="file"
+                      accept=".txt,.doc,.docx"
+                      onChange={handleFileUpload}
+                      className="block w-full text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-orange-600 file:text-white hover:file:bg-orange-700 file:cursor-pointer"
+                    />
+                    <p className="text-sm text-gray-600 mt-2">Supported formats: TXT, DOC, DOCX</p>
+                  </div>
+
+                  {currentRecipe && (
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xl font-semibold text-gray-700">Recipe: {currentRecipe.name}</h2>
+                        <button
+                          onClick={finishCooking}
+                          className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2"
+                        >
+                          <Check className="w-5 h-5" />
+                          Finished Cooking
+                        </button>
+                      </div>
+
+                      <div className="space-y-3 mb-6">
+                        {recipeIngredients.map((ing, idx) => {
+                          const check = checkIngredient(ing);
+                          return (
+                            <div key={idx} className={`p-4 rounded-lg flex items-center justify-between ${
+                              check.status === 'have' ? 'bg-green-50 border-l-4 border-green-500' :
+                              check.status === 'partial' ? 'bg-yellow-50 border-l-4 border-yellow-500' :
+                              'bg-red-50 border-l-4 border-red-500'
+                            }`}>
+                              <div className="flex items-center gap-3">
+                                {check.status === 'have' ? <Check className="w-5 h-5 text-green-600" /> :
+                                 check.status === 'partial' ? <ShoppingCart className="w-5 h-5 text-yellow-600" /> :
+                                 <X className="w-5 h-5 text-red-600" />}
+                                <div>
+                                  <span className="font-medium capitalize">{ing.name}</span>
+                                  <span className="text-gray-600 ml-2">{ing.quantity} {ing.unit}</span>
+                                </div>
+                              </div>
+                              <div className="text-sm">
+                                {check.status === 'have' && <span className="text-green-700 font-medium">In pantry</span>}
+                                {check.status === 'partial' && <span className="text-yellow-700 font-medium">Have {check.available} {ing.unit}</span>}
+                                {check.status === 'missing' && <span className="text-red-700 font-medium">Need to buy</span>}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="p-4 bg-blue-50 rounded-lg">
+                        <h3 className="font-semibold text-blue-900 mb-2">Shopping List</h3>
+                        {recipeIngredients.filter(ing => checkIngredient(ing).status !== 'have').length === 0 ? (
+                          <p className="text-blue-700">You have everything you need! 🎉</p>
+                        ) : (
+                          <ul className="space-y-1">
+                            {recipeIngredients.filter(ing => checkIngredient(ing).status !== 'have').map((ing, idx) => {
+                              const check = checkIngredient(ing);
+                              const needToBuy = check.status === 'partial' 
+                                ? ing.quantity - check.available 
+                                : ing.quantity;
+                              return (
+                                <li key={idx} className="text-blue-800 capitalize">
+                                  • {ing.name}: {needToBuy.toFixed(1)} {ing.unit}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<PantryApp />, document.getElementById('root'));
+  </script>
+</body>
+</html>
